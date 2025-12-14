@@ -1,0 +1,165 @@
+<div class="flex flex-col h-screen">
+  <header class="flex flex-wrap items-center justify-between gap-4 p-4 border-b border-base-300 bg-base-200">
+    <h1 class="text-2xl font-bold">ExTutor</h1>
+
+    <div class="flex flex-wrap gap-4">
+      <div class="join" id="category-toggle">
+        <button
+          phx-click="select_category"
+          phx-value-category="data_reshaping"
+          class={["btn join-item", @category == "data_reshaping" && "btn-active btn-primary"]}
+        >
+          Data Reshaping
+        </button>
+        <button
+          phx-click="select_category"
+          phx-value-category="ecto_practice"
+          class={["btn join-item", @category == "ecto_practice" && "btn-active btn-primary"]}
+        >
+          Ecto Practice
+        </button>
+      </div>
+
+      <div class="join" id="difficulty-toggle">
+        <button
+          :for={difficulty <- ["easy", "medium", "hard"]}
+          phx-click="select_difficulty"
+          phx-value-difficulty={difficulty}
+          class={[
+            "btn join-item",
+            @difficulty == difficulty && "btn-active btn-secondary"
+          ]}
+        >
+          {String.capitalize(difficulty)}
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex flex-1 overflow-hidden">
+    <aside class="w-1/2 min-w-0 p-4 overflow-y-auto border-r border-base-300 bg-base-100">
+      <%= if @current_attempt do %>
+        <div class="prose prose-sm max-w-none">
+          <div class="flex items-center gap-2 mb-4">
+            <h2 class="m-0">Challenge</h2>
+            <%= if @current_attempt.completed do %>
+              <span class="badge badge-success">Completed</span>
+            <% end %>
+          </div>
+
+          <p class="text-base">{@current_attempt.prompt_data["description"]}</p>
+
+          <h3>Input</h3>
+          <pre class="bg-base-200 p-3 rounded-lg text-sm overflow-x-auto max-w-full"><code class="whitespace-pre-wrap break-all">{@current_attempt.prompt_data["input"]}</code></pre>
+
+          <h3>Expected Output</h3>
+          <pre class="bg-base-200 p-3 rounded-lg text-sm overflow-x-auto max-w-full"><code class="whitespace-pre-wrap break-all">{@current_attempt.prompt_data["expected_output"]}</code></pre>
+
+          <%= if @current_attempt.prompt_data["hint"] do %>
+            <details class="collapse collapse-arrow bg-base-200 mt-4">
+              <summary class="collapse-title font-medium">Hint</summary>
+              <div class="collapse-content">
+                <p>{linkify_functions(@current_attempt.prompt_data["hint"])}</p>
+              </div>
+            </details>
+          <% end %>
+
+          <%= if @current_attempt.prompt_data["available_modules"] do %>
+            <div class="mt-4">
+              <h4 class="text-sm font-medium mb-2">Available Modules</h4>
+              <div class="flex flex-wrap gap-1">
+                <span
+                  :for={mod <- @current_attempt.prompt_data["available_modules"]}
+                  class="badge badge-outline badge-sm"
+                >
+                  {mod}
+                </span>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% else %>
+        <div class="flex items-center justify-center h-full">
+          <span class="loading loading-spinner loading-lg"></span>
+        </div>
+      <% end %>
+    </aside>
+
+    <main class="flex-1 min-w-0 flex flex-col bg-base-300 overflow-hidden">
+      <div
+        id="code-editor"
+        phx-hook="CodeEditor"
+        phx-update="ignore"
+        class="flex-1 min-h-0 overflow-hidden"
+        data-content={Jason.encode!(@editor_content)}
+      >
+      </div>
+
+
+      <div class="p-4 border-t border-base-300 bg-base-200">
+        <div class="flex gap-2 mb-4">
+          <button
+            id="run-code-btn"
+            phx-click="run_code"
+            class={["btn btn-primary", @is_running && "loading"]}
+            disabled={@is_running}
+          >
+            <%= if @is_running do %>
+              Running...
+            <% else %>
+              <.icon name="hero-play" class="w-5 h-5 mr-1" /> Run Code
+            <% end %>
+          </button>
+          <button
+            id="new-prompt-btn"
+            phx-click="new_prompt"
+            class="btn btn-outline"
+          >
+            <.icon name="hero-arrow-path" class="w-5 h-5 mr-1" /> New Challenge
+          </button>
+          <span class="text-sm text-base-content/60 self-center ml-2">
+            Ctrl+C, Ctrl+C to run
+          </span>
+        </div>
+
+        <%= if @evaluation_result do %>
+          <%= case @evaluation_result do %>
+            <% {:success, message, _actual} -> %>
+              <div id="result-alert" class="alert alert-success">
+                <.icon name="hero-check-circle" class="w-6 h-6" />
+                <span>{message}</span>
+              </div>
+            <% {:incorrect, incorrect_message, actual_output, expected_output} -> %>
+              <div id="result-alert" class="alert alert-error">
+                <div class="flex flex-col gap-2 w-full">
+                  <div class="flex items-center gap-2">
+                    <.icon name="hero-x-circle" class="w-6 h-6" />
+                    <span class="font-bold">{incorrect_message}</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-4 mt-2">
+                    <div>
+                      <span class="text-sm font-medium">Your output:</span>
+                      <pre class="bg-base-300 p-2 rounded text-xs mt-1 overflow-x-auto"><code>{inspect(actual_output, pretty: true)}</code></pre>
+                    </div>
+                    <div>
+                      <span class="text-sm font-medium">Expected:</span>
+                      <pre class="bg-base-300 p-2 rounded text-xs mt-1 overflow-x-auto"><code>{inspect(expected_output, pretty: true)}</code></pre>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            <% {:error, error_message} -> %>
+              <div id="result-alert" class="alert alert-warning">
+                <.icon name="hero-exclamation-triangle" class="w-6 h-6" />
+                <div class="flex flex-col">
+                  <span class="font-bold">Error</span>
+                  <pre class="text-sm mt-1 whitespace-pre-wrap"><code>{error_message}</code></pre>
+                </div>
+              </div>
+          <% end %>
+        <% end %>
+      </div>
+    </main>
+  </div>
+</div>
+<Layouts.flash_group flash={@flash} />

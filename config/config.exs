@@ -11,6 +11,14 @@ config :extutor,
   ecto_repos: [Extutor.Repo],
   generators: [timestamp_type: :utc_datetime]
 
+config :extutor, Extutor.Repo,
+  migration_primary_key: [name: :id, type: :text],
+  migration_timestamps: [type: :utc_datetime]
+
+config :extutor, Extutor.SandboxRepo,
+  database: ":memory:",
+  pool_size: 1
+
 # Configure the endpoint
 config :extutor, ExtutorWeb.Endpoint,
   url: [host: "localhost"],

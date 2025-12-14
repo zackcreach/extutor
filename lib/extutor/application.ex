@@ -10,11 +10,9 @@ defmodule Extutor.Application do
     children = [
       ExtutorWeb.Telemetry,
       Extutor.Repo,
+      Extutor.SandboxRepo,
       {DNSCluster, query: Application.get_env(:extutor, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: Extutor.PubSub},
-      # Start a worker by calling: Extutor.Worker.start_link(arg)
-      # {Extutor.Worker, arg},
-      # Start to serve requests, typically the last entry
       ExtutorWeb.Endpoint
     ]
 

@@ -17,7 +17,8 @@ defmodule ExtutorWeb.Router do
   scope "/", ExtutorWeb do
     pipe_through :browser
 
-    get "/", PageController, :home
+    live "/", TutorLive, :index
+    live "/prompts/:id", TutorLive, :show
   end
 
   # Other scopes may use custom stacks.
